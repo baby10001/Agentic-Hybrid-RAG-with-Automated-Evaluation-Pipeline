@@ -1,0 +1,49 @@
+[project]
+name = "agentic-hybrid-rag"
+version = "0.1.0"
+description = "Production-grade Agentic Hybrid-RAG system with LangGraph, Qdrant hybrid search, cross-encoder reranking, strict citation guardrails, and automated RAGAS evaluation."
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = [
+    "fastapi>=0.115.0",
+    "uvicorn[standard]>=0.32.0",
+    "pydantic>=2.9.0",
+    "pydantic-settings>=2.6.0",
+    "python-multipart>=0.0.12",
+    "qdrant-client>=1.12.0",
+    "fastembed>=0.4.2",
+    "langgraph>=0.2.50",
+    "langchain-core>=0.3.15",
+    "langchain-openai>=0.2.8",
+    "pypdf>=5.1.0",
+    "ragas>=0.2.6",
+    "httpx>=0.27.2",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.3.3",
+    "pytest-asyncio>=0.24.0",
+    "ruff>=0.7.4",
+]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src"]
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]
+asyncio_mode = "auto"
+
+[tool.ruff]
+target-version = "py311"
+line-length = 100
+src = ["src", "tests", "evals"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "SIM", "RUF"]
+ignore = ["E501"]
