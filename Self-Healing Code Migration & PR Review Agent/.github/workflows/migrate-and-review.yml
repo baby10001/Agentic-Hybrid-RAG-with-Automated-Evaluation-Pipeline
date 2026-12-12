@@ -1,0 +1,58 @@
+name: Self-Healing Code Migration & PR Review
+
+on:
+  workflow_dispatch:
+    inputs:
+      repo_path:
+        description: "Relative path to target codebase"
+        required: true
+        default: "examples/legacy_app"
+      goal:
+        description: "Migration goal"
+        required: true
+        default: "Migrate Pydantic v1 validators to v2"
+  pull_request:
+    branches: [main]
+
+jobs:
+  migrate-and-verify:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install migrate-agent
+        run: |
+          python -m pip install --upgrade pip
+          pip install -e ".[dev]"
+
+      - name: Run agent test suite and linter
+        run: |
+          pytest -v
+          ruff check src tests
+
+      - name: Run self-healing migration (on workflow_dispatch)
+        if: github.event_name == 'workflow_dispatch'
+        env:
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+        run: |
+          migrate-agent run \
+            --repo "${{ inputs.repo_path }}" \
+            --goal "${{ inputs.goal }}" \
+            --max-retries 4 \
+            --output-diff migration.diff \
+            --output-report pr_summary.md
+
+      - name: Upload migration artifacts
+        if: github.event_name == 'workflow_dispatch'
+        uses: actions/upload-artifact@v4
+        with:
+          name: migration-artifacts
+          path: |
+            migration.diff
+            pr_summary.md
